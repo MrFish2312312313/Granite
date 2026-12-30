@@ -61,6 +61,8 @@ Put `.basalt` files in the models folder and they show up in the app. GGUF files
   RTX 50 yet.
 - **"32B+ in 12 GB" means mixture-of-experts models.** A dense 32B model uses every weight for every token, so it does not
   fit this way unless it is compressed much harder.
+- **Linux was tested in Ubuntu 22.04 under WSL2 only** (RTX 4060 Ti, Python 3.13): install, a loaded model, a reply and
+  uninstall. A PC running Linux directly has not been tried.
 - The guard lowers the risk of running out of memory. It cannot promise that no program will ever fail.
 - One card, one conversation at a time. Other requests wait their turn.
 

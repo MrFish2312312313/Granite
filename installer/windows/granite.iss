@@ -60,14 +60,21 @@ var
 function GpuLine(): String;
 var
   Code: Integer;
-  Lines: TArrayOfString;
-  Tmp: String;
+  Reply: TExecOutput;
+  Tool: String;
 begin
   Result := '';
-  Tmp := ExpandConstant('{tmp}\gpu.txt');
-  if Exec(ExpandConstant('{cmd}'), '/c nvidia-smi --query-gpu=compute_cap,name --format=csv,noheader > "' + Tmp + '"', '', SW_HIDE, ewWaitUntilTerminated, Code)
-     and (Code = 0) and LoadStringsFromFile(Tmp, Lines) and (GetArrayLength(Lines) > 0) then
-    Result := Trim(Lines[0]);
+  Tool := ExpandConstant('{sysnative}\nvidia-smi.exe');      // sys can be the 32-bit folder, which has no such tool
+  try
+    if ExecAndCaptureOutput(Tool, '--query-gpu=compute_cap,name --format=csv,noheader', '', SW_HIDE, ewWaitUntilTerminated, Code, Reply)
+       and (Code = 0) and (GetArrayLength(Reply.StdOut) > 0) then
+      Result := Trim(Reply.StdOut[0])
+    else
+      Log('nvidia-smi: result ' + IntToStr(Code) + ', ' + SysErrorMessage(Code));
+  except
+    Log('nvidia-smi: ' + GetExceptionMessage);
+  end;
+  Log('Graphics card: ' + Result);
 end;
 
 function InitializeSetup(): Boolean;
