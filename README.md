@@ -26,11 +26,15 @@ graphics memory and the rest in ordinary RAM.
 
 ## Install
 
-**Windows 10 or 11:** run `Granite-Setup-VERSION.exe` and follow the wizard. It needs no administrator rights.
+Get the installer for your system from the
+[latest release](https://github.com/MrFish2312312313/Granite/releases/latest). It is small, and downloads the rest (about
+450 MB) for the card in your PC.
+
+**Windows 10 or 11:** run `Granite-Setup.exe` and follow the wizard. It needs no administrator rights.
 The installer is not code-signed, so SmartScreen may ask you to confirm.
 
-**Linux (x86-64):** `bash granite-VERSION-linux-x64.run`. It needs Python 3.12 to 3.14 with `venv`, which Ubuntu 24.04 and
-Debian 13 have. Remove it with the same file and `--uninstall`.
+**Linux (x86-64):** `bash granite-linux.sh`. It needs Python 3.12 to 3.14 with `venv`, which Ubuntu 24.04 and
+Debian 13 have. Remove Granite with `bash granite-linux.sh --uninstall`.
 
 Both need an NVIDIA driver of the 580 series or newer. Then open Granite, go to **Models** and download one (32 GiB).
 

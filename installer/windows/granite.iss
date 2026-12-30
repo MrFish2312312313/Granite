@@ -1,15 +1,21 @@
-; The Granite setup wizard (Inno Setup 7). Built by scripts\package.ps1, which passes Version, Stage and Out.
+; The Granite setup wizard (Inno Setup 7). Built by scripts\package.ps1, which passes Version, Stage and Out, and for the
+; small wizard Web, BaseUrl and each part's checksum and size. Without Web everything is inside the wizard.
 #ifndef Version
   #define Version "0.0.0"
 #endif
+; a trial wizard can take another name and id, so it leaves a real install alone
+#ifndef Name
+  #define Name "Granite"
+  #define Id "{{6E0B7C1E-3B0F-4B6B-9C53-7D0B0A6E4F21}"
+#endif
 [Setup]
-AppId={{6E0B7C1E-3B0F-4B6B-9C53-7D0B0A6E4F21}
-AppName=Granite
+AppId={#Id}
+AppName={#Name}
 AppVersion={#Version}
-AppVerName=Granite {#Version}
+AppVerName={#Name} {#Version}
 AppPublisher=Granite
-DefaultDirName={autopf}\Granite
-DefaultGroupName=Granite
+DefaultDirName={autopf}\{#Name}
+DefaultGroupName={#Name}
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 PrivilegesRequired=lowest
@@ -19,10 +25,15 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.18362
 LicenseFile={#Stage}\LICENSE
 OutputDir={#Out}
-OutputBaseFilename=Granite-Setup-{#Version}
+#ifdef Web
+OutputBaseFilename=Granite-Setup
+ArchiveExtraction=full
+#else
+OutputBaseFilename=Granite-Setup-{#Version}-offline
+#endif
 SetupIconFile={#Stage}\granite.ico
 UninstallDisplayIcon={app}\Granite.exe
-UninstallDisplayName=Granite
+UninstallDisplayName={#Name}
 Compression=lzma2/max
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
@@ -36,11 +47,22 @@ WelcomeLabel2=This installs [name/ver].%n%nGranite runs large language models on
 Name: desktopicon; Description: "Create a desktop shortcut"
 
 [Files]
+#ifdef Web
+; downloaded and checked before anything is installed; only the engine for the card in this PC
+#define Part(str Piece, str Sum, str Size, str Extra) \
+  'Source: "' + BaseUrl + '/granite-' + Version + '-windows-' + Piece + '"; DestName: "' + Piece + '"; DestDir: "{app}"; Hash: "' + Sum + \
+  '"; ExternalSize: ' + Size + '; Flags: external download extractarchive recursesubdirs createallsubdirs ignoreversion' + Extra
+#emit Part("app.zip", AppHash, AppSize, "")
+#emit Part("cublas.7z", CublasHash, CublasSize, "")
+#emit Part("rtx40.7z", Rtx40Hash, Rtx40Size, "; Check: WantsEngine('8.9')")
+#emit Part("rtx50.7z", Rtx50Hash, Rtx50Size, "; Check: WantsEngine('12.0')")
+#else
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+#endif
 
 [Icons]
-Name: "{autoprograms}\Granite"; Filename: "{app}\Granite.exe"
-Name: "{autodesktop}\Granite"; Filename: "{app}\Granite.exe"; Tasks: desktopicon
+Name: "{autoprograms}\{#Name}"; Filename: "{app}\Granite.exe"
+Name: "{autodesktop}\{#Name}"; Filename: "{app}\Granite.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Granite.exe"; Description: "Open Granite"; Flags: nowait postinstall skipifsilent
@@ -55,6 +77,7 @@ Type: filesandordirs; Name: "{app}\engine-rtx50"
 [Code]
 var
   ModelsPage: TInputDirWizardPage;
+  Card: String;
 
 { The card's CUDA capability from the driver's own tool; '' when there is no NVIDIA driver. }
 function GpuLine(): String;
@@ -82,12 +105,19 @@ var
   Gpu: String;
 begin
   Result := True;
-  if WizardSilent() then exit;
   Gpu := GpuLine();
+  Card := Gpu;
+  if WizardSilent() then exit;
   if Gpu = '' then
     Result := MsgBox('No NVIDIA graphics driver was found.' + #13#10 + #13#10 + 'Granite needs a GeForce RTX 40 or RTX 50 card with its driver installed. Install anyway?', mbConfirmation, MB_YESNO) = IDYES
   else if (Pos('8.9', Gpu) <> 1) and (Pos('12.0', Gpu) <> 1) then
     Result := MsgBox('Found: ' + Gpu + #13#10 + #13#10 + 'Granite only runs on GeForce RTX 40 and RTX 50 cards. Install anyway?', mbConfirmation, MB_YESNO) = IDYES;
+end;
+
+{ One engine is enough for a known card. Without one, take both, so the install works whichever card goes in. }
+function WantsEngine(Generation: String): Boolean;
+begin
+  Result := (Pos(Generation, Card) = 1) or ((Pos('8.9', Card) <> 1) and (Pos('12.0', Card) <> 1));
 end;
 
 procedure InitializeWizard();

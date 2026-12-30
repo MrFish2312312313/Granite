@@ -28,7 +28,7 @@ Linux, to choose others from `engine/cmake/models.cmake`).
 scripts\build-engine.ps1 -Arch 89  -OutDir C:\GraniteBuild\out
 scripts\build-engine.ps1 -Arch 120 -OutDir C:\GraniteBuild\out
 scripts\build-launcher.ps1
-scripts\package.ps1          # dist\Granite-Setup-VERSION.exe
+scripts\package.ps1          # dist\Granite-Setup.exe and dist\parts
 ```
 
 ## Linux
@@ -36,8 +36,18 @@ scripts\package.ps1          # dist\Granite-Setup-VERSION.exe
 ```bash
 OUT_DIR=~/granite-build/out scripts/build-engine.sh 89
 OUT_DIR=~/granite-build/out scripts/build-engine.sh 120
-scripts/package.sh ~/granite-build/out dist     # dist/granite-VERSION-linux-x64.run
+scripts/package.sh ~/granite-build/out dist     # dist/granite-linux.sh and dist/parts
 ```
+
+## Releasing
+
+The two installers are small and download their parts from the GitHub release `vVERSION`, so the repository must be public.
+
+1. Raise `__version__` in `granite/__init__.py` and run both package scripts.
+2. Make a release with the tag `vVERSION` and attach `Granite-Setup.exe`, `granite-linux.sh` and every file in `parts`.
+
+Each installer holds the checksums of the parts made in the same run and refuses any others, so always attach them together.
+`scripts\package.ps1 -Offline` makes one large wizard that downloads nothing.
 
 ## Tests
 
