@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Granite</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="favicon.svg" alt="" width="26" height="26"><b>Granite</b></div>
+  <nav id="nav" aria-label="Sections">
+    <button data-view="chat">Chat</button>
+    <button data-view="memory">Memory</button>
+    <button data-view="models">Models</button>
+    <button data-view="settings">Settings</button>
+  </nav>
+  <div class="now">
+    <span id="state" class="state" role="status"></span>
+    <button id="load-btn" class="btn primary" hidden></button>
+  </div>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden><span></span><button class="link" id="banner-x">Dismiss</button></div>
+
+<main>
+  <section id="v-chat" class="view chat">
+    <div id="thread" class="thread" aria-live="polite"></div>
+    <form id="ask">
+      <textarea id="q" rows="1" placeholder="Ask something" aria-label="Message"></textarea>
+      <div class="ask-row">
+        <label class="check"><input type="checkbox" id="think"> Think first</label>
+        <span id="speed" class="muted num"></span>
+        <button type="button" id="clear" class="btn">New chat</button>
+        <button id="send" class="btn primary">Send</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="v-memory" class="view" hidden>
+    <div class="slab-wrap">
+      <div class="slab-head">
+        <h1 id="slab-title">Where the model lives</h1>
+        <p id="slab-sub" class="muted"></p>
+      </div>
+      <canvas id="slab" height="260" role="img" aria-label="Map of model blocks by where they are stored"></canvas>
+      <div id="slab-key" class="key"></div>
+    </div>
+    <div class="bars">
+      <div class="bar-block">
+        <div class="bar-head"><h2>Graphics memory</h2><span id="vram-free" class="num"></span></div>
+        <div id="vram-bar" class="bar"></div>
+        <div id="vram-key" class="key"></div>
+      </div>
+      <div class="bar-block">
+        <div class="bar-head"><h2>System memory</h2><span id="ram-free" class="num"></span></div>
+        <div id="ram-bar" class="bar"></div>
+        <div id="ram-key" class="key"></div>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        <h2>Reply speed</h2>
+        <div id="speed-chart" class="chart"></div>
+      </div>
+      <div>
+        <h2>Protecting your other programs</h2>
+        <ul id="events" class="events"></ul>
+      </div>
+    </div>
+    <dl id="facts" class="facts"></dl>
+  </section>
+
+  <section id="v-models" class="view" hidden>
+    <h1>Models</h1>
+    <p class="muted">Folder: <span id="folder" class="num"></span></p>
+    <div id="models"></div>
+    <h2 class="gap">Get a model</h2>
+    <div id="catalog"></div>
+  </section>
+
+  <section id="v-settings" class="view" hidden>
+    <h1>Settings</h1>
+    <form id="settings" autocomplete="off">
+      <div class="set"><div><label for="s-vram">Graphics memory limit</label><p class="muted">The most VRAM a model may use. Lower it if you play games with a model loaded.</p></div>
+        <div class="field"><input type="range" id="s-vram" min="5120" max="15360" step="256"><output id="o-vram" class="num"></output></div></div>
+      <div class="set"><div><label for="s-ram">RAM kept for other programs</label><p class="muted">Granite never plans to use this part. Automatic keeps an eighth of your RAM.</p></div>
+        <div class="field"><input type="range" id="s-ram" min="0" max="32768" step="1024"><output id="o-ram" class="num"></output></div></div>
+      <div class="set"><div><label for="s-ctx">Conversation length</label><p class="muted">Longer conversations use more VRAM, which leaves less for the model.</p></div>
+        <select id="s-ctx"><option value="8192">8K tokens</option><option value="16384">16K tokens</option><option value="32768">32K tokens</option><option value="65536">64K tokens</option><option value="131072">128K tokens</option></select></div>
+      <div class="set"><div><label for="s-drafts">Speculative drafts</label><p class="muted">Tokens guessed ahead at each step. Affects speed only, not the answer's quality.</p></div>
+        <select id="s-drafts"><option value="-1">Automatic (recommended)</option><option value="0">Off</option><option value="2">2</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
+      <div class="set"><div><label for="s-guard">Memory guard</label><p class="muted">Gives VRAM back when another program needs it, and unloads the model before your PC runs out of memory.</p></div>
+        <input type="checkbox" id="s-guard" class="switch" role="switch"></div>
+      <div class="set"><div><label for="s-dir">Models folder</label><p class="muted">Avoid folders that sync to the cloud, such as Desktop with OneDrive.</p></div>
+        <input type="text" id="s-dir" spellcheck="false"></div>
+      <div class="save-row"><span id="saved" class="muted" role="status"></span><button class="btn primary">Save</button></div>
+    </form>
+    <h2 class="gap">Use Granite from other apps</h2>
+    <p class="muted">OpenAI-compatible address: <code id="api-url"></code></p>
+    <details><summary>Engine log</summary><pre id="log"></pre></details>
+    <p class="gap"><button id="quit" class="btn">Quit Granite</button></p>
+    <p class="muted small" id="about"></p>
+  </section>
+</main>
+<script src="app.js" type="module"></script>
+</body>
+</html>

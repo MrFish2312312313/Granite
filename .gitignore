@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+/dist/
+/build/
+/engine/bin/
+/engine/build*/
+*.basalt
+*.part
+*.gguf

@@ -1,0 +1,16 @@
+Granite is distributed under the MIT License (LICENSE).
+
+engine/ is derived from Basalt by Jesús Gulfo and contributors (MIT):
+    https://github.com/jesdga95/basalt
+through Basalt-Ada by KurrynDev13 and contributors, which made its kernels run on RTX 40 cards (MIT):
+    https://github.com/KurrynDev13/Basalt-Ada       (version 0.12.0, commit b418586)
+Granite leaves out its tests and docs and adds requirements.txt; the source is otherwise unchanged.
+engine/LICENSE is their licence, unchanged. engine/THIRD_PARTY_LICENSES lists the projects Basalt builds on, among them
+Strata, ggml/llama.cpp, Infernix and NInfer, with their licences.
+
+ui/fonts holds Geist and Geist Mono under the SIL Open Font License (ui/fonts/OFL.txt).
+
+The packaged installers also contain Python (PSF License), the Python packages in engine/requirements.txt, and NVIDIA
+cuBLAS libraries, redistributed under the NVIDIA CUDA Toolkit End User License Agreement.
+
+Models are not part of Granite. Each has its own licence.
