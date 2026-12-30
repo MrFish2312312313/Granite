@@ -1,3 +1,5 @@
+![Granite](assets/github-social.png)
+
 # Granite
 
 Run large Qwen models on one GeForce RTX 40 or RTX 50 card, in under 12 GB of VRAM, without starving the programs you
