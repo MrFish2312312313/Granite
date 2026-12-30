@@ -62,14 +62,23 @@ Source: "art\chat.png"; Flags: dontcopy noencryption
 Source: "art\memory.png"; Flags: dontcopy noencryption
 Source: "art\settings.png"; Flags: dontcopy noencryption
 #ifdef Web
+; PartsVersion: the release whose parts are used. An update that only changes the app keeps the last one's big files
+#ifndef PartsVersion
+  #define PartsVersion Version
+#endif
 ; downloaded and checked before anything is installed; only the engine for the card in this PC
 #define Part(str Piece, str Sum, str Size, str Extra) \
-  'Source: "' + BaseUrl + '/granite-' + Version + '-windows-' + Piece + '"; DestName: "' + Piece + '"; DestDir: "{app}"; Hash: "' + Sum + \
+  'Source: "' + BaseUrl + '/granite-' + PartsVersion + '-windows-' + Piece + '"; DestName: "' + Piece + '"; DestDir: "{app}"; Hash: "' + Sum + \
   '"; ExternalSize: ' + Size + '; Flags: external download extractarchive recursesubdirs createallsubdirs ignoreversion' + Extra
 #emit Part("app.zip", AppHash, AppSize, "")
 #emit Part("cublas.7z", CublasHash, CublasSize, "")
 #emit Part("rtx40.7z", Rtx40Hash, Rtx40Size, "; Check: WantsEngine('8.9')")
 #emit Part("rtx50.7z", Rtx50Hash, Rtx50Size, "; Check: WantsEngine('12.0')")
+#if PartsVersion != Version
+; the app itself, over the older copy in app.zip
+Source: "{#Stage}\granite\*"; DestDir: "{app}\granite"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#Stage}\ui\*"; DestDir: "{app}\ui"; Flags: recursesubdirs createallsubdirs ignoreversion
+#endif
 #else
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 #endif

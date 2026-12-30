@@ -3,6 +3,7 @@
 #   OutDir\parts\*               upload these to the release tagged vVERSION (the wizard knows their checksums)
 #   -Offline  make one big Granite-Setup-VERSION-offline.exe instead, with everything inside
 #   -BaseUrl  where the parts will be, to test against another server
+#   -PartsVersion, -PartsDir  use the parts of an older release, and the folder that has them, when only granite\ and ui\ changed
 #   -Bin      folder with granite-engine-sm89.exe, granite-engine-sm120.exe and the two cuBLAS DLLs (build-engine.ps1)
 #   -Runtime  the embeddable Python 3.13 with engine\requirements.txt installed (docs\building.md)
 param(
@@ -11,6 +12,8 @@ param(
     [string]$Runtime = "$Tools\runtime",
     [string]$OutDir = "",
     [string]$BaseUrl = "",
+    [string]$PartsVersion = "",
+    [string]$PartsDir = "",
     [switch]$Offline,
     [switch]$StageOnly
 )
@@ -55,10 +58,12 @@ if ($StageOnly) { return }
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe", "$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe") |
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw "Inno Setup 7 was not found." }
-if (-not $BaseUrl) { $BaseUrl = "https://github.com/MrFish2312312313/Granite/releases/download/v$version" }
+if (-not $PartsVersion) { $PartsVersion = $version }
+elseif (-not $PartsDir) { throw "-PartsVersion also needs -PartsDir" }
+if (-not $BaseUrl) { $BaseUrl = "https://github.com/MrFish2312312313/Granite/releases/download/v$PartsVersion" }
 $defs = @("/DVersion=$version", "/DStage=$stage", "/DOut=$OutDir")
 if (-not $Offline) {
-    $parts = "$OutDir\parts"
+    $parts = if ($PartsDir) { $PartsDir } else { "$OutDir\parts" }
     New-Item -ItemType Directory -Force $parts | Out-Null
     $bin = "engine/bin"
     $lists = [ordered]@{
@@ -69,7 +74,8 @@ if (-not $Offline) {
     }
     $jobs = foreach ($k in $lists.Keys) {
         # setup starts a solid .7z over for every file it takes out, so the part with 1,500 small files is a .zip
-        $file = "$parts\granite-$version-windows-$($k.ToLower())$(if ($k -eq "App") { ".zip" } else { ".7z" })"
+        $file = "$parts\granite-$PartsVersion-windows-$($k.ToLower())$(if ($k -eq "App") { ".zip" } else { ".7z" })"
+        if ($PartsDir) { [pscustomobject]@{ Key = $k; File = $file; Tar = $null }; continue }
         if (Test-Path $file) { Remove-Item $file }
         $what = $lists[$k] | ForEach-Object { if ($_ -eq "*") { Get-ChildItem -Name $stage } else { $_ } }
         $tar = Start-Process "$env:SystemRoot\System32\tar.exe" -ArgumentList (@("-a", "-cf", "`"$file`"", "-C", "`"$stage`"") + $what) -PassThru -NoNewWindow
@@ -77,11 +83,13 @@ if (-not $Offline) {
         [pscustomobject]@{ Key = $k; File = $file; Tar = $tar }
     }
     foreach ($j in $jobs) {
-        $j.Tar.WaitForExit()
-        if ($j.Tar.ExitCode -ne 0) { throw "could not pack $($j.File)" }
+        if ($j.Tar) {
+            $j.Tar.WaitForExit()
+            if ($j.Tar.ExitCode -ne 0) { throw "could not pack $($j.File)" }
+        }
         $defs += "/D$($j.Key)Hash=$((Get-FileHash $j.File -Algorithm SHA256).Hash.ToLower())", "/D$($j.Key)Size=$((Get-Item $j.File).Length)"
     }
-    $defs += "/DWeb", "/DBaseUrl=$BaseUrl"
+    $defs += "/DWeb", "/DBaseUrl=$BaseUrl", "/DPartsVersion=$PartsVersion"
 }
 & $iscc /Qp @defs "$root\installer\windows\granite.iss"
 if ($LASTEXITCODE -ne 0) { throw "the setup did not compile" }

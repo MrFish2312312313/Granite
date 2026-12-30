@@ -48,6 +48,10 @@ The two installers are small and download their parts from the GitHub release `v
 
 Each installer holds the checksums of the parts made in the same run and refuses any others, so always attach them together.
 
+If only `granite/` and `ui/` changed, the Windows wizard can carry those itself and take the big parts from an older release:
+`scripts\package.ps1 -PartsVersion 0.1.0 -PartsDir <folder with the 0.1.0 parts>`. Then only `Granite-Setup.exe` is new for
+Windows, and the older release has to stay online. 0.1.1 is made this way.
+
 The wizard's pictures are made by `scripts\wizard_art.py` (needs Pillow) from the logo and the screenshots in `assets/screens`.
 
 `scripts\package.ps1 -Offline` makes one large wizard that downloads nothing.
