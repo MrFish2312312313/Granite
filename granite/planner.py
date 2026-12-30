@@ -5,7 +5,7 @@ and of VRAM for the programs that are already open. What is left decides how muc
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from .hardware import SUPPORTED_CC, Gpu, Memory
 from .models import Model
@@ -15,7 +15,10 @@ VRAM_LIMIT = 11444                      # 12 GB (decimal) in MiB: no plan goes a
 VRAM_BUDGET = 11 * GIB
 ENGINE_SLOP = 512                       # what the engine takes past the reserve it is given: 326 MiB at most on an RTX 4060 Ti
 VRAM_HEADROOM = 1 * GIB                 # stays free for the desktop, browsers and games
-VRAM_FLOOR = 5 * GIB                    # less than this and the dense layers plus the context do not fit
+VRAM_FLOOR = 4 * GIB                    # less than this and the dense layers plus the context do not fit
+COMPACT_BELOW = 5 * GIB                 # under this the drafter's half a gigabyte is worth more as room for experts
+COMPACT_CONTEXT = 16384
+COMPACT_SLOP = 768                      # at this size the first reply grows the engine more: 661 MiB at most, so 4 GiB holds
 RAM_RESERVE_MIN = 6 * GIB
 ENGINE_RAM = 4 * GIB                    # host buffers, CUDA's own bookkeeping, the Python server
 AUTO_DRAFTS = -1                        # the engine picks by drafter and adapts while it runs
@@ -83,11 +86,18 @@ def plan(model: Model, gpu: Gpu | None, mem: Memory, opt: Options | None = None)
         notes.append(f"Other programs are using the GPU, so Granite takes {budget / GIB:.1f} GiB of VRAM instead of "
                      f"{opt.vram_budget_mib / GIB:.1f} GiB.")
 
+    compact = budget < COMPACT_BELOW and model.tiered
+    slop = COMPACT_SLOP if compact else ENGINE_SLOP
+    if compact:
+        short = min(opt.context, COMPACT_CONTEXT)
+        notes.append("Small VRAM mode: no speculative drafts" + (f", and conversations up to {short // 1024}K tokens." if short < opt.context else "."))
+        opt = replace(opt, context=short, drafts=0)
+
     # RAM: what the experts need beyond the share the card holds
     reserve = opt.ram_reserve_mib or auto_ram_reserve(mem)
     after = mem.after_vram(budget)
     experts = model.expert_bytes >> 20
-    in_vram = max(0, budget - ENGINE_SLOP - 3 * GIB - opt.context * KV_MIB_PER_1K.get(opt.kv, 25) // 1024)
+    in_vram = max(0, budget - slop - 3 * GIB - opt.context * KV_MIB_PER_1K.get(opt.kv, 25) // 1024)
     wanted = max(0, experts - in_vram) + ENGINE_RAM
     room_ram = after.available_mib - reserve
     if room_ram < ENGINE_RAM:
@@ -109,7 +119,7 @@ def plan(model: Model, gpu: Gpu | None, mem: Memory, opt: Options | None = None)
     return Plan(True, level,
                 f"Up to {budget / GIB:.1f} GiB of VRAM and about {used / GIB:.0f} GiB of RAM, with "
                 f"{max(0, after.available_mib - used) / GIB:.0f} GiB of RAM left for everything else.",
-                notes, gpu.index, gpu.cc or 0, budget, gpu.free_mib - budget + ENGINE_SLOP, gpu.used_mib, reserve, used,
+                notes, gpu.index, gpu.cc or 0, budget, gpu.free_mib - budget + slop, gpu.used_mib, reserve, used,
                 mem.total_mib - mem.available_mib, mem.total_mib, gpu.total_mib, evictable, asdict(opt))
 
 

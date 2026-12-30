@@ -47,6 +47,9 @@ The two installers are small and download their parts from the GitHub release `v
 2. Make a release with the tag `vVERSION` and attach `Granite-Setup.exe`, `granite-linux.sh` and every file in `parts`.
 
 Each installer holds the checksums of the parts made in the same run and refuses any others, so always attach them together.
+
+The wizard's pictures are made by `scripts\wizard_art.py` (needs Pillow) from the logo and the screenshots in `assets/screens`.
+
 `scripts\package.ps1 -Offline` makes one large wizard that downloads nothing.
 
 ## Tests

@@ -37,16 +37,30 @@ UninstallDisplayName={#Name}
 Compression=lzma2/max
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
-WizardStyle=modern dynamic
+; the app's own dark look; the pictures come from scripts\wizard_art.py
+WizardStyle=modern dark hidebevels
+WizardBackColor=#17181b
+WizardImageFile=art\side.png
+WizardImageBackColor=#17181b
+WizardSmallImageFile=art\logo.png
+WizardSmallImageBackColor=#17181b
 CloseApplications=yes
 
 [Messages]
-WelcomeLabel2=This installs [name/ver].%n%nGranite runs large language models on one GeForce RTX 40 or RTX 50 card, and keeps memory free for your other programs.%n%nModels are separate: you can download one inside the app (about 34 GB).
+WelcomeLabel1=Welcome to Granite
+WelcomeLabel2=Run a 35B AI model on your own graphics card. Nothing you type leaves your PC.%n%nSetup takes about a minute. After that, you download a model inside the app (34 GB).
+FinishedHeadingLabel=Granite is ready
+FinishedLabelNoIcons=Open Granite, go to Models and download one to start chatting.
+FinishedLabel=Open Granite, go to Models and download one to start chatting.
+ClickFinish=
 
 [Tasks]
 Name: desktopicon; Description: "Create a desktop shortcut"
 
 [Files]
+Source: "art\chat.png"; Flags: dontcopy noencryption
+Source: "art\memory.png"; Flags: dontcopy noencryption
+Source: "art\settings.png"; Flags: dontcopy noencryption
 #ifdef Web
 ; downloaded and checked before anything is installed; only the engine for the card in this PC
 #define Part(str Piece, str Sum, str Size, str Extra) \
@@ -78,6 +92,9 @@ Type: filesandordirs; Name: "{app}\engine-rtx50"
 var
   ModelsPage: TInputDirWizardPage;
   Card: String;
+  Slides: array [0..2] of TBitmapImage;
+  Caption: TNewStaticText;
+  Slide: Integer;
 
 { The card's CUDA capability from the driver's own tool; '' when there is no NVIDIA driver. }
 function GpuLine(): String;
@@ -120,8 +137,73 @@ begin
   Result := (Pos(Generation, Card) = 1) or ((Pos('8.9', Card) <> 1) and (Pos('12.0', Card) <> 1));
 end;
 
+{ Pictures of the app to look at while it downloads and installs. }
+function SlideText(I: Integer): String;
+begin
+  case I of
+    0: Result := 'Chat with a model that runs on your own PC.';
+    1: Result := 'See which parts of the model sit in VRAM and which in RAM.';
+  else
+    Result := 'Playing a game? Gaming mode holds the model to about 4 GB of VRAM.';
+  end;
+end;
+
+procedure ShowSlide(I: Integer);
+var
+  N: Integer;
+begin
+  Slide := I;
+  for N := 0 to 2 do Slides[N].Visible := N = I;
+  Caption.Caption := SlideText(I);
+end;
+
+procedure MakeSlides();
+var
+  I, Top, W, H: Integer;
+  Page: TNewNotebookPage;
+  Name: String;
+begin
+  Page := WizardForm.InstallingPage;
+  Top := WizardForm.ProgressGauge.Top + WizardForm.ProgressGauge.Height + ScaleY(20);
+  H := Page.Height - Top - ScaleY(30);
+  W := H * 1180 div 519;
+  if W > Page.Width then begin
+    W := Page.Width;
+    H := W * 519 div 1180;
+  end;
+  for I := 0 to 2 do begin
+    case I of
+      0: Name := 'chat.png';
+      1: Name := 'memory.png';
+    else
+      Name := 'settings.png';
+    end;
+    ExtractTemporaryFile(Name);
+    Slides[I] := TBitmapImage.Create(WizardForm);
+    Slides[I].Parent := Page;
+    Slides[I].PngImage.LoadFromFile(ExpandConstant('{tmp}\') + Name);
+    Slides[I].Stretch := True;
+    Slides[I].SetBounds(0, Top, W, H);
+  end;
+  Caption := TNewStaticText.Create(WizardForm);
+  Caption.Parent := Page;
+  Caption.SetBounds(0, Top + H + ScaleY(8), Page.Width, ScaleY(18));
+  ShowSlide(0);
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  I: Integer;
+begin
+  if (MaxProgress <= 0) or WizardSilent() then exit;
+  I := CurProgress div (MaxProgress div 3 + 1);
+  if I > 2 then I := 2;
+  if I <> Slide then ShowSlide(I);
+end;
+
 procedure InitializeWizard();
 begin
+  if not WizardSilent() then MakeSlides();
   ModelsPage := CreateInputDirPage(wpSelectDir, 'Models folder', 'Where should Granite keep its models?',
     'A model is about 34 GB. Pick a fast SSD, and avoid folders that OneDrive or another cloud service syncs.', False, 'GraniteModels');
   ModelsPage.Add('');

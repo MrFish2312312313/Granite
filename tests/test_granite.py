@@ -83,6 +83,18 @@ class Planner(unittest.TestCase):
         for cc in (89, 120):
             self.assertEqual(planner.plan(model(), Gpu(0, "x", cc, 16380, 0, 16380), RAM).cc, cc)
 
+    def test_four_gib_on_an_8_gb_card(self):
+        card = Gpu(0, "NVIDIA GeForce RTX 4060", 89, 8188, 700, 7488)
+        p = planner.plan(model(), card, RAM, planner.Options(vram_budget_mib=4096))
+        self.assertTrue(p.ok)
+        self.assertEqual(p.vram_reserve_mib, 7488 - 4096 + planner.COMPACT_SLOP)
+        cfg = planner.engine_config(model(), p, 1)
+        self.assertEqual((cfg["engine"]["spec"], cfg["models"][0]["max-context"]), (0, planner.COMPACT_CONTEXT))
+        self.assertEqual(settings.check("vram_budget_mib", 4096), 4096)
+        roomy = planner.engine_config(model(), planner.plan(model(), card, RAM, planner.Options(vram_budget_mib=5120)), 1)
+        self.assertNotIn("spec", roomy["engine"])
+        self.assertEqual(roomy["models"][0]["max-context"], 32768)
+
     def test_drafts_need_a_drafter(self):
         p = planner.plan(model(), TI, RAM)
         self.assertNotIn("spec", planner.engine_config(model(), p, 1)["engine"])       # automatic: the engine picks

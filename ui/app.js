@@ -2,6 +2,12 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const gib = mib => `${(mib / 1024).toFixed(1)} GiB`;
 const size = b => `${(b / 2 ** 30).toFixed(1)} GiB`;
+const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// an icon button's picture and its name, which is also its hover label
+function face(b, n, label) {
+  const k = `${n}|${label}`; if (b._k === k) return; b._k = k;
+  b.innerHTML = icon(n); b.setAttribute("aria-label", label); b.dataset.tip = label;
+}
 const VIEWS = ["chat", "memory", "models", "settings"];
 let S = null, view = "chat", models = { models: [], catalog: [] }, plans = {}, dismissed = "", online = true;
 
@@ -28,7 +34,7 @@ function show(v) {
   if (view === "settings") { fillSettings(); drawLog(); }
   draw();
 }
-$("#nav").onclick = e => e.target.dataset.view && show(e.target.dataset.view);
+$("#nav").onclick = e => { const b = e.target.closest("[data-view]"); if (b) show(b.dataset.view); };
 
 /* ---- state ---- */
 async function poll() {
@@ -36,7 +42,7 @@ async function poll() {
     S = await api("/api/state"); online = true;
     if (S.engine.state === "failed") say(S.engine.error);
     draw();
-  } catch { online = false; $("#state").textContent = "Granite is not running"; $("#load-btn").hidden = true; }
+  } catch { online = false; $("#state").textContent = "Granite is not running"; $("#pill").className = "pill is-failed"; $("#load-btn").hidden = true; }
   setTimeout(poll, S?.engine.state === "loading" ? 500 : 1000);
 }
 function draw() {
@@ -48,10 +54,13 @@ function draw() {
     loading: `Loading ${e.model}${pct != null ? `, ${Math.round(pct)}%` : ""}`, ready: e.model }[e.state];
   $("#state").title = $("#state").textContent;
   btn.hidden = !(e.state === "ready" || e.state === "loading" || ((e.state === "off" || e.state === "failed") && last));
-  btn.textContent = e.state === "ready" ? "Unload" : e.state === "loading" ? "Cancel" : "Load";
-  btn.classList.toggle("primary", e.state === "off" || e.state === "failed");
+  face(btn, ...(e.state === "ready" ? ["eject", "Unload"] : e.state === "loading" ? ["close", "Cancel"] : ["play", "Load the last model"]));
+  $("#pill").className = `pill is-${e.state}`;
+  $("#load-bar").style.width = e.state === "loading" ? `${(pct || 0) * .85}%` : "0";
+  const g = S.gpu, on = e.state === "ready" || e.state === "loading";
+  $("#live").innerHTML = `${g ? `<span style="--c:var(--vram)" data-tip="Graphics memory in use">${icon("gpu")}<b class="num">${gib(g.used_mib)}</b></span>` : ""}<span style="--c:var(--ram)" data-tip="${on ? "RAM Granite uses" : "RAM in use"}">${icon("ram")}<b class="num">${gib(on ? S.engine.rss_mib || 0 : S.ram.total_mib - S.ram.free_mib)}</b></span>`;
   const busy = !!reply;
-  $("#send").textContent = busy ? "Stop" : "Send";
+  face($("#send"), ...(busy ? ["stop", "Stop"] : ["send", "Send"]));
   $("#send").disabled = !busy && e.state !== "ready";
   if (!thread.length) drawThread();
   if (view === "memory") drawMemory();
@@ -67,7 +76,7 @@ async function load(path) { dismissed = ""; $("#banner").hidden = true; await ap
 let thread = [], reply = null;
 function rich(text) {
   return text.split(/```/).map((part, i, all) => {
-    if (i % 2) { const nl = part.indexOf("\n"); return `<pre><code>${esc(nl < 0 ? part : part.slice(nl + 1))}</code></pre>`; }
+    if (i % 2) { const nl = part.indexOf("\n"); return `<div class="code"><pre><code>${esc(nl < 0 ? part : part.slice(nl + 1))}</code></pre><button class="ib" data-copy aria-label="Copy code">${icon("copy")}</button></div>`; }
     return esc(part.replace(/^\n+/, i ? "" : "$&")).replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/^#{1,4} (.+)$/gm, "<b>$1</b>");
   }).join("");
 }
@@ -75,21 +84,27 @@ function drawThread() {
   const el = $("#thread"), stick = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
   if (!thread.length) {
     const st = S?.engine.state, ready = st === "ready";
-    const html = ready ? `<h1>${esc(S.engine.model)} is ready</h1><p class="muted">Everything stays on this PC.</p>`
-      : st === "loading" ? `<h1>Loading the model</h1><p class="muted">You can keep working. Granite yields to your other programs while it loads.</p>`
-      : `<h1>Load a model to start</h1><p class="muted">Granite checks your free memory first, so the programs you have open keep theirs.</p><button class="btn primary" data-go="models">Choose a model</button>`;
-    if (el._h !== html) { el.innerHTML = `<div class="empty">${html}</div>`; el._h = html; }
+    const html = ready ? `<h1>${esc(S.engine.model)}</h1><p>Ready. Everything stays on this PC.</p>`
+      : st === "loading" ? `<h1>Loading</h1><p>You can keep using your PC.</p>`
+      : `<h1>Pick a model to start</h1><button class="btn" data-go="models">${icon("models")}Models</button>`;
+    if (el._h !== html) { el.innerHTML = `<div class="empty"><img src="favicon.svg" alt="" width="92" height="92">${html}</div>`; el._h = html; }
     return;
   }
   el._h = "";
   el.innerHTML = thread.map((m, i) => m.role === "user" ? `<div class="msg user">${esc(m.content)}</div>`
-    : `<div class="msg">${m.thought ? `<details data-i="${i}"${m.open ? " open" : ""}><summary>${m.content ? "Thoughts" : "Thinking"}</summary>${esc(m.thought)}</details>` : ""}${rich(m.content)}${m.error ? `<p class="fail">${esc(m.error)}</p>` : ""}</div>`).join("");
+    : `<div class="msg">${m.thought ? `<details data-i="${i}"${m.open ? " open" : ""}><summary>${icon("think")}${m.content ? "Thoughts" : "Thinking"}</summary>${esc(m.thought)}</details>` : ""}${rich(m.content)}${m.error ? `<p class="fail">${esc(m.error)}</p>` : ""}</div>`).join("");
   if (stick) el.scrollTop = el.scrollHeight;
 }
 $("#thread").addEventListener("click", e => {
-  if (e.target.dataset.go) show(e.target.dataset.go);
+  const go = e.target.closest("[data-go]"); if (go) show(go.dataset.go);
+  const cp = e.target.closest("[data-copy]"); if (cp) copy(cp, cp.previousElementSibling.textContent);
   const d = e.target.closest("details"); if (d && e.target.closest("summary")) thread[+d.dataset.i].open = !d.open;
 });
+async function copy(button, text) {
+  try { await navigator.clipboard.writeText(text); } catch { return say("The browser did not allow copying."); }
+  button.innerHTML = icon("check"); setTimeout(() => { button.innerHTML = icon("copy"); }, 1200);
+}
+$("#think").onclick = e => { const b = e.currentTarget; b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); };
 $("#ask").onsubmit = async e => {
   e.preventDefault();
   if (reply) return reply.abort();
@@ -104,7 +119,7 @@ $("#ask").onsubmit = async e => {
   const paint = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; drawThread(); }); } };
   try {
     const body = { model: S.engine.model, messages: [...history, { role: "user", content: text }], stream: true, stream_options: { include_usage: true } };
-    if (!$("#think").checked) body.reasoning_effort = "none";
+    if ($("#think").getAttribute("aria-pressed") !== "true") body.reasoning_effort = "none";
     const r = await fetch("/v1/chat/completions", { method: "POST", signal: reply.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.message || `The engine answered ${r.status}`);
     const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -180,10 +195,10 @@ function drawMemory() {
   drawSlab(map);
   if (map) {
     const count = t => map.tier.filter(v => v === t).length, n = map.tier.length, pct = t => `${Math.round(count(t) / n * 100)}%`;
-    $("#slab-sub").textContent = `${on && m.engine?.expert_slots ? `${m.engine.expert_slots.toLocaleString()} of ${map.total.toLocaleString()} expert blocks sit in graphics memory, the busiest first. ` : ""}Each grain stands for ${Math.round(map.total / n)} blocks and shows where most requests to them are answered. Brighter means more recent.`;
-    $("#slab-key").innerHTML = keyHtml([["Answered from graphics memory", pct(0), "var(--vram)"], ["From system memory", pct(2), "var(--ram)"], ["From disk", pct(3), "var(--ssd)"]]);
+    $("#slab-sub").textContent = "Each grain is a piece of the model. Brighter means used more recently.";
+    $("#slab-key").innerHTML = keyHtml([["Graphics memory", pct(0), "var(--vram)"], ["System memory", pct(2), "var(--ram)"], ["Disk", pct(3), "var(--ssd)"]]);
   } else {
-    $("#slab-sub").textContent = on ? "The map appears after the first reply." : "Load a model to see which parts sit in graphics memory and which in RAM.";
+    $("#slab-sub").textContent = on ? "The map appears after the first reply." : "Load a model to see where its pieces live.";
     $("#slab-key").innerHTML = "";
   }
   if (gpu) {
@@ -194,16 +209,18 @@ function drawMemory() {
   }
   const used = ram.total_mib - ram.free_mib, mine = on ? Math.min(e.rss_mib || 0, used) : 0;
   bar("ram", [["Granite", mine, "var(--ram)"], ["Other programs", used - mine, "var(--others)"], ["Free", ram.free_mib, "var(--free)"]], ram.total_mib);
-  $("#ram-free").textContent = ram.limited_by === "commit" ? `${gib(ram.available_mib)} usable (page file limit)` : `${gib(ram.available_mib)} usable`;
+  $("#ram-free").textContent = ram.limited_by === "commit" ? `${gib(ram.available_mib)} usable (page file)` : `${gib(ram.available_mib)} usable`;
   speedChart((m?.requests || []).filter(r => r.decode_tok_s).slice(0, 24).reverse());
   const ev = S.guard.events;
   $("#events").innerHTML = !S.guard.on ? "<li>The memory guard is off. Turn it on in Settings.</li>" : ev.length ? ev.map(x =>
     `<li class="${esc(x.kind)}"><time>${new Date(x.t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>${esc(x.text)}</li>`).join("")
     : "<li>Watching. Nothing has needed action.</li>";
-  const f = [["Graphics card", gpu ? gpu.name : "None found"], ["Generation", gpu?.arch || "Not supported"], ["GPU load", gpu?.util_pct != null ? `${gpu.util_pct}%` : "–"],
-    ["Temperature", gpu?.temp_c != null ? `${gpu.temp_c} °C` : "–"], ["Power", gpu?.power_w != null ? `${Math.round(gpu.power_w)} W` : "–"], ["Processor", S.cpu.name]];
-  if (e.load_s && e.state === "ready") f.push(["Load time", `${Math.round(e.load_s)} s`]);
-  $("#facts").innerHTML = f.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
+  const f = [["gpu", "Graphics card", gpu ? `${gpu.name}${gpu.arch ? "" : " (not supported)"}` : "None found"], ["cpu", "Processor", S.cpu.name]];
+  if (gpu?.util_pct != null) f.push(["load", "GPU load", `${gpu.util_pct}%`]);
+  if (gpu?.temp_c != null) f.push(["temp", "Temperature", `${gpu.temp_c} °C`]);
+  if (gpu?.power_w != null) f.push(["plug", "Power", `${Math.round(gpu.power_w)} W`]);
+  if (e.load_s && e.state === "ready") f.push(["clock", "Load time", `${Math.round(e.load_s)} s`]);
+  $("#facts").innerHTML = f.map(([i, k, v]) => `<div title="${k}"><dt>${icon(i)}<span class="sr">${k}</span></dt><dd>${esc(v)}</dd></div>`).join("");
 }
 let chartKey = "";
 function speedChart(rows) {
@@ -240,56 +257,70 @@ function drawModels() {
   $("#folder").textContent = models.folder || "";
   const mine = models.models.map((m, i) => {
     const p = plans[m.path], here = !idle && e.model === m.name;
-    return `<div class="model"><h3>${esc(m.name)}</h3>
-      <button class="btn${here ? "" : " primary"}" data-load="${i}"${(here ? e.state === "stopping" : !idle || m.error || p?.ok === false) ? " disabled" : ""}>${here ? "Unload" : "Load"}</button>
-      <p class="muted">${m.error ? "" : `${size(m.size)}${m.drafter ? ", includes a speed-up drafter" : ""}`}</p>
-      <p class="${m.error || p?.ok === false ? "blocked" : "muted"}">${esc(m.error ? `Cannot be used: ${m.error}` : here ? "Loaded now." : p ? [p.summary, ...p.notes].join(" ") : "")}</p></div>`;
-  }).join("") || '<p class="muted gap">No models here yet. Download one below, or put a .basalt file in the folder.</p>';
+    const bad = m.error || (idle && p?.ok === false), label = here ? "Unload" : "Load";
+    return `<div class="model${here ? "" : " off"}"><img class="stone" src="favicon.svg" alt="" width="40" height="40"><h3>${esc(m.name)}</h3>
+      <button class="ib big${here ? "" : " go"}" data-load="${i}" aria-label="${label}" data-tip="${label}"${(here ? e.state === "stopping" : !idle || bad) ? " disabled" : ""}>${icon(here ? "eject" : "play")}</button>
+      ${m.error ? "" : `<div class="tags"><span title="File size">${icon("disk")}${size(m.size)}</span>${p?.ok && idle ? `<span title="Graphics memory it may use" style="--c:var(--vram)">${icon("gpu")}${gib(p.vram_budget_mib)}</span><span title="RAM it will use" style="--c:var(--ram)">${icon("ram")}${gib(p.ram_model_mib)}</span>` : ""}${m.drafter ? `<span title="Has a drafter, which speeds up replies">${icon("bolt")}Drafter</span>` : ""}</div>`}
+      <p class="${bad ? "blocked" : ""}">${esc(m.error ? `Cannot be used: ${m.error}` : here ? "Loaded" : !idle ? "Unload the other model to use this one." : p ? (p.ok ? p.notes : [p.summary, ...p.notes]).join(" ") : "")}</p></div>`;
+  }).join("") || '<p class="muted gap">No models yet. Download one below.</p>';
   const el = $("#models"); if (el._h !== mine) { el.innerHTML = mine; el._h = mine; }
   const have = new Set(models.models.map(m => m.name + ".basalt"));
   const cat = models.catalog.map(c => {
     const run = d.id === c.id && (d.state === "running" || d.state === "checking");
     const left = run && d.rate ? Math.round((d.total - d.done) / d.rate / 60) : null;
-    return `<div class="model"><h3>${esc(c.title)}</h3>
-      <button class="btn" data-get="${c.id}"${have.has(c.file) || d.state === "checking" ? " disabled" : ""}>${have.has(c.file) ? "Downloaded" : run ? "Pause" : `Download ${size(c.bytes)}`}</button>
-      <p class="muted">${esc(c.detail)}. License: ${esc(c.license)}.</p>
-      ${run ? `<progress max="${d.total || 1}" value="${d.state === "checking" ? d.total : d.done}"></progress><p class="muted num">${d.state === "checking" ? "Checking the file" : `${size(d.done)} of ${size(d.total)}${left != null ? `, about ${left} min left` : ""}`}</p>` : ""}</div>`;
+    const got = have.has(c.file), label = got ? "Downloaded" : run ? "Pause" : `Download ${size(c.bytes)}`;
+    return `<div class="model${got ? "" : " off"}"><img class="stone" src="favicon.svg" alt="" width="40" height="40"><h3>${esc(c.title)}</h3>
+      <button class="ib big" data-get="${c.id}" aria-label="${label}" data-tip="${label}"${got || d.state === "checking" ? " disabled" : ""}>${icon(got ? "check" : run ? "pause" : "download")}</button>
+      <div class="tags"><span title="Download size">${icon("disk")}${size(c.bytes)}</span><span title="Least graphics memory" style="--c:var(--vram)">${icon("gpu")}from 4 GiB</span><span title="RAM it needs" style="--c:var(--ram)">${icon("ram")}about 20 GiB</span></div>
+      <p>${esc(c.detail)}. ${esc(c.license)}.</p>
+      ${run ? `<progress max="${d.total || 1}" value="${d.state === "checking" ? d.total : d.done}"></progress><p class="num">${d.state === "checking" ? "Checking the file" : `${size(d.done)} of ${size(d.total)}${left != null ? `, about ${left} min left` : ""}`}</p>` : ""}</div>`;
   }).join("");
   const cel = $("#catalog"); if (cel._h !== cat) { cel.innerHTML = cat; cel._h = cat; }
 }
 $("#models").onclick = attempt(async e => {
-  const i = e.target.dataset.load; if (i === undefined) return;
+  const i = e.target.closest("[data-load]")?.dataset.load; if (i === undefined) return;
   const m = models.models[i];
   if (S.engine.model === m.name && S.engine.state !== "failed") await api("/api/unload", {}); else await load(m.path);
 });
 $("#catalog").onclick = attempt(async e => {
-  const id = e.target.dataset.get; if (!id) return;
+  const id = e.target.closest("[data-get]")?.dataset.get; if (!id) return;
   await api(S.download.state === "running" ? "/api/download/cancel" : "/api/download", { id });
 });
 
 /* ---- settings ---- */
 const labels = () => {
   $("#o-vram").textContent = gib(+$("#s-vram").value);
+  for (const b of $("#modes").children) { b.setAttribute("aria-pressed", b.dataset.mib === $("#s-vram").value); b.disabled = +b.dataset.mib > +$("#s-vram").max; }
   $("#o-ram").textContent = +$("#s-ram").value ? gib(+$("#s-ram").value) : "Automatic";
 };
 function fillSettings() {
   if (!S) return setTimeout(fillSettings, 200);
   const s = S.settings;
   $("#s-vram").max = S.gpu ? Math.floor((S.gpu.total_mib - 1024) / 256) * 256 : 15360;
+  const fast = $("#modes").lastElementChild;              // on a smaller card, as much as the card can spare
+  fast.dataset.mib = Math.min(11264, $("#s-vram").max); fast.lastElementChild.textContent = `${Math.round(fast.dataset.mib / 1024)} GiB`;
+  $("#mode-note").textContent = "Gaming leaves the most room for a game. Replies are about half as fast.";
   $("#s-vram").value = s.vram_budget_mib; $("#s-ram").value = s.ram_reserve_mib; $("#s-ctx").value = s.context;
   $("#s-drafts").value = s.drafts; $("#s-guard").checked = s.guard; $("#s-dir").value = s.models_dir; $("#saved").textContent = "";
-  $("#api-url").textContent = `${location.origin}/v1`; $("#about").textContent = `Granite ${S.version}. The engine is based on Basalt by Jesús Gulfo and contributors (MIT).`;
+  $("#api-url").textContent = `${location.origin}/v1`; $("#about").textContent = `Granite ${S.version}. Built on Basalt by Jesús Gulfo and contributors (MIT).`;
   labels();
 }
 $("#s-vram").oninput = $("#s-ram").oninput = labels;
+$("#modes").onclick = attempt(async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.settings = await api("/api/settings", { vram_budget_mib: +b.dataset.mib });
+  $("#s-vram").value = b.dataset.mib; labels();
+  $("#mode-note").textContent = S.engine.state === "ready" ? "Saved. Unload and load the model to switch." : "Saved.";
+});
+$("#api-copy").onclick = e => copy(e.currentTarget, $("#api-url").textContent);
 $("#settings").onsubmit = attempt(async e => {
   e.preventDefault();
   S.settings = await api("/api/settings", { vram_budget_mib: +$("#s-vram").value, ram_reserve_mib: +$("#s-ram").value, context: +$("#s-ctx").value,
     drafts: +$("#s-drafts").value, guard: $("#s-guard").checked, models_dir: $("#s-dir").value.trim() });
-  $("#saved").textContent = S.engine.state === "ready" ? "Saved. Memory changes apply the next time you load." : "Saved.";
+  $("#saved").textContent = S.engine.state === "ready" ? "Saved. Applies the next time you load." : "Saved.";
 });
 async function drawLog() { try { $("#log").textContent = (await api("/api/logs")).lines.join("\n") || "Nothing yet."; } catch { /* shown by poll */ } }
-$("details").addEventListener("toggle", drawLog);
+$("#v-settings details").addEventListener("toggle", drawLog);
 $("#quit").onclick = attempt(async () => { await api("/api/quit", {}); $("#state").textContent = "Granite is closing"; });
 
 show(location.hash.slice(1)); poll();
