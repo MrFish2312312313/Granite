@@ -155,22 +155,36 @@ begin
   Slide := I;
   for N := 0 to 2 do Slides[N].Visible := N = I;
   Caption.Caption := SlideText(I);
+  Slides[I].Repaint();                          // a big file keeps setup too busy to paint by itself
+  Caption.Repaint();
 end;
 
-procedure MakeSlides();
+{ Move the pictures to a page, under the progress bar at Top. }
+procedure PlaceSlides(Page: TNewNotebookPage; Top: Integer);
 var
-  I, Top, W, H: Integer;
-  Page: TNewNotebookPage;
-  Name: String;
+  I, W, H: Integer;
 begin
-  Page := WizardForm.InstallingPage;
-  Top := WizardForm.ProgressGauge.Top + WizardForm.ProgressGauge.Height + ScaleY(20);
   H := Page.Height - Top - ScaleY(30);
   W := H * 1180 div 519;
   if W > Page.Width then begin
     W := Page.Width;
     H := W * 519 div 1180;
   end;
+  for I := 0 to 2 do begin
+    Slides[I].Parent := Page;
+    Slides[I].SetBounds(0, Top, W, H);
+  end;
+  Caption.Parent := Page;
+  Caption.SetBounds(0, Top + H + ScaleY(8), Page.Width, ScaleY(18));
+  ShowSlide(Slide);
+end;
+
+procedure MakeSlides();
+var
+  I: Integer;
+  Name: String;
+begin
+  Caption := TNewStaticText.Create(WizardForm);
   for I := 0 to 2 do begin
     case I of
       0: Name := 'chat.png';
@@ -180,15 +194,23 @@ begin
     end;
     ExtractTemporaryFile(Name);
     Slides[I] := TBitmapImage.Create(WizardForm);
-    Slides[I].Parent := Page;
     Slides[I].PngImage.LoadFromFile(ExpandConstant('{tmp}\') + Name);
     Slides[I].Stretch := True;
-    Slides[I].SetBounds(0, Top, W, H);
   end;
-  Caption := TNewStaticText.Create(WizardForm);
-  Caption.Parent := Page;
-  Caption.SetBounds(0, Top + H + ScaleY(8), Page.Width, ScaleY(18));
+  PlaceSlides(WizardForm.InstallingPage, WizardForm.ProgressGauge.Top + WizardForm.ProgressGauge.Height + ScaleY(20));
   ShowSlide(0);
+end;
+
+procedure CurPageChanged(Page: Integer);
+var
+  Under: Integer;
+begin
+  if WizardSilent() then exit;
+  Under := WizardForm.ProgressGauge.Top + WizardForm.ProgressGauge.Height;
+  if Page > ModelsPage.ID then                  // Setup's own download page comes after the last page made here
+    PlaceSlides(WizardForm.InnerNotebook.ActivePage, Under + ScaleY(44))
+  else if Page = wpInstalling then
+    PlaceSlides(WizardForm.InstallingPage, Under + ScaleY(20));
 end;
 
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
