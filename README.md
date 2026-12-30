@@ -10,7 +10,7 @@ graphics memory and the rest in ordinary RAM.
 
 ## Generative AI Notice
 
-**This Project was created using generative Artificial Intelligence (Claude Opus 5.6). All code was generated without human input. Please run this program with caution.**
+**Granite's app, interface and installers were created using generative Artificial Intelligence (Claude Opus 5.6), and that code was generated without human input. The engine underneath was written by the authors of [Basalt](https://github.com/jesdga95/basalt) and [Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada). Please run this program with caution.**
 
 
 ## What it does
