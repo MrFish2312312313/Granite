@@ -15,13 +15,16 @@ import psutil
 
 from . import planner
 from .models import Model
-from .paths import ENGINE, data_dir, engine_binary, python
+from .paths import ENGINE, data_dir, engine_binary, engine_home, python
 
 if str(ENGINE) not in sys.path:
     sys.path.append(str(ENGINE))
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 LOG_LINES = 600
+# Runs a server from the given folder. `-m` alone would not do: the bundled Windows Python ignores the working folder and
+# always finds engine/ first.
+SERVER = "import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); runpy.run_module('serve.server', run_name='__main__', alter_sys=True)"
 
 
 class EngineError(RuntimeError):
@@ -70,11 +73,12 @@ class Engine:
             env["PATH"] = str(binary.parent) + os.pathsep + env.get("PATH", "")
             if os.name != "nt":
                 env["LD_LIBRARY_PATH"] = str(binary.parent) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+            root = engine_home(plan.cc)
             from serve.engine import lifeline      # ends the child when Granite ends, however it ends
             self.log.clear()
             self.child = lifeline.popen(
-                [python(), "-m", "serve.server", "--engine-bin", str(binary), "--config", str(config)],
-                cwd=str(ENGINE), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                [python(), "-c", SERVER, str(root), "--engine-bin", str(binary), "--config", str(config)],
+                cwd=str(root), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 creationflags=NO_WINDOW)
             self.model, self.plan = model, plan
             self.state, self.error, self.started, self.ready_at = "loading", "", time.time(), 0.0

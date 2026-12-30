@@ -3,8 +3,8 @@ __pycache__/
 .venv/
 /dist/
 /build/
-/engine/bin/
-/engine/build*/
+/engine*/bin/
+/engine*/build*/
 *.basalt
 *.part
 *.gguf

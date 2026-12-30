@@ -1,11 +1,11 @@
 Granite is distributed under the MIT License (LICENSE).
 
-engine/ is derived from Basalt by Jesús Gulfo and contributors (MIT):
-    https://github.com/jesdga95/basalt
-through Basalt-Ada by KurrynDev13 and contributors, which made its kernels run on RTX 40 cards (MIT):
+engine-rtx50/ is Basalt by Jesús Gulfo and contributors (MIT):
+    https://github.com/jesdga95/basalt              (version 0.12.0, commit 0ef033aee)
+engine/ is Basalt-Ada by KurrynDev13 and contributors, a Basalt derivative whose kernels run on RTX 40 cards (MIT):
     https://github.com/KurrynDev13/Basalt-Ada       (version 0.12.0, commit b418586)
-Granite leaves out its tests and docs and adds requirements.txt; the source is otherwise unchanged.
-engine/LICENSE is their licence, unchanged. engine/THIRD_PARTY_LICENSES lists the projects Basalt builds on, among them
+Granite leaves out their tests and docs and adds requirements.txt; the source is otherwise unchanged.
+The LICENSE in each folder is theirs, unchanged. THIRD_PARTY_LICENSES beside it lists the projects Basalt builds on, among them
 Strata, ggml/llama.cpp, Infernix and NInfer, with their licences.
 
 ui/fonts holds Geist and Geist Mono under the SIL Open Font License (ui/fonts/OFL.txt).

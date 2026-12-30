@@ -3,6 +3,9 @@
 The app itself (`granite/`, `ui/`) is plain Python and JavaScript and needs no build. The engine is compiled once per GPU
 generation, because its kernels target one compute capability: **89** for RTX 40 (Ada) and **120** for RTX 50 (Blackwell).
 
+The two come from different branches of Basalt: `engine/` is Basalt-Ada, for RTX 40, and `engine-rtx50/` is the original
+Basalt, for RTX 50. Basalt-Ada 0.12.0 does not compile for 120. The build scripts pick the right folder.
+
 ## Tools
 
 Both platforms use a tools folder outside the repository (`C:\GraniteBuild`, `~/granite-build`, or `GRANITE_TOOLS`):

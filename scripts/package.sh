@@ -12,9 +12,13 @@ app=$stage/granite
 mkdir -p "$app/engine/bin" "$out"
 cp -r "$root"/{granite,ui,LICENSE,NOTICE} "$app/"
 cp "$root/assets/granite.png" "$app/"
-cp -r "$root"/engine/{serve,data,requirements.txt,LICENSE,THIRD_PARTY_LICENSES} "$app/engine/"
-mkdir -p "$app/engine/tools" && cp "$root"/engine/tools/*.py "$app/engine/tools/"
-rm -rf "$app/engine/serve/tests" "$app/engine/data/bench"
+for e in engine engine-rtx50; do
+  mkdir -p "$app/$e/tools"
+  cp -r "$root/$e"/{serve,data,requirements.txt,LICENSE,THIRD_PARTY_LICENSES} "$app/$e/"
+  cp "$root/$e"/tools/*.py "$app/$e/tools/"
+  rm -rf "$app/$e/serve/tests" "$app/$e/data/bench"
+done
+# both engine programs sit in engine/bin, beside the one copy of cuBLAS they share
 cp "$bin"/granite-engine-sm{89,120} "$app/engine/bin/"
 cp -L "$cublas"/libcublas.so.13 "$cublas"/libcublasLt.so.13 "$app/engine/bin/"
 strip "$app"/engine/bin/granite-engine-*

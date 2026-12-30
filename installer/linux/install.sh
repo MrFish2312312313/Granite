@@ -66,8 +66,8 @@ fi
 
 mkdir -p "$prefix" "$bin" "$apps" "$models"
 touch "$prefix/.granite-install"
-rm -rf -- "$prefix/granite" "$prefix/ui" "$prefix/engine"
-cp -r "$here"/{granite,ui,engine,LICENSE,NOTICE,VERSION,granite.png} "$prefix/"
+rm -rf -- "$prefix/granite" "$prefix/ui" "$prefix/engine" "$prefix/engine-rtx50"
+cp -r "$here"/{granite,ui,engine,engine-rtx50,LICENSE,NOTICE,VERSION,granite.png} "$prefix/"
 chmod +x "$prefix"/engine/bin/granite-engine-*
 "$python" -m venv "$prefix/venv"
 "$prefix/venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$prefix/engine/requirements.txt"

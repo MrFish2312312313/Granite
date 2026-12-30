@@ -56,8 +56,9 @@ Put `.basalt` files in the models folder and they show up in the app. GGUF files
 
 ## Limits worth knowing
 
-- **RTX 50 has not been run here.** The RTX 50 engine is compiled from the same source, but it was built on a PC with an
-  RTX 40 card, so nobody has started it on a real RTX 50 yet.
+- **RTX 50 has not been run here.** The RTX 50 engine is the original Basalt at the same version,
+  which is made for these cards, but it was built on a PC with an RTX 40 card. This build has not been started on a real
+  RTX 50 yet.
 - **"32B+ in 12 GB" means mixture-of-experts models.** A dense 32B model uses every weight for every token, so it does not
   fit this way unless it is compressed much harder.
 - The guard lowers the risk of running out of memory. It cannot promise that no program will ever fail.
@@ -75,6 +76,7 @@ On Windows run these as `runtime\python.exe -m granite ...` from the install fol
 
 ## Building and credits
 
-[docs/building.md](docs/building.md) has the steps. The engine is Basalt by Jesús Gulfo and contributors, through
-[Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada) by KurrynDev13 and contributors, both MIT.
+[docs/building.md](docs/building.md) has the steps. The RTX 50 engine is
+[Basalt](https://github.com/jesdga95/basalt) by Jesús Gulfo and contributors. The RTX 40 engine is
+[Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada) by KurrynDev13 and contributors. Both are MIT.
 [NOTICE](NOTICE) and [engine/THIRD_PARTY_LICENSES](engine/THIRD_PARTY_LICENSES) list everything Granite builds on.

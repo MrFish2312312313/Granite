@@ -12,7 +12,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 (Get-Process -Id $PID).PriorityClass = "BelowNormal"      # the compilers inherit it, so the desktop stays responsive
-$src = Join-Path (Split-Path -Parent $PSScriptRoot) "engine"
+$src = Join-Path (Split-Path -Parent $PSScriptRoot) $(if ($Arch -eq "120") { "engine-rtx50" } else { "engine" })
 if (-not $OutDir) { $OutDir = Join-Path $src "bin" }
 . (Join-Path $PSScriptRoot "toolchain.ps1")
 

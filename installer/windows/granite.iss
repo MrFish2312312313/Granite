@@ -50,6 +50,7 @@ Filename: "{app}\Granite.exe"; Description: "Open Granite"; Flags: nowait postin
 Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\granite"
 Type: filesandordirs; Name: "{app}\engine"
+Type: filesandordirs; Name: "{app}\engine-rtx50"
 
 [Code]
 var

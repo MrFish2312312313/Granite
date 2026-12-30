@@ -6,7 +6,8 @@
 #   JOBS           parallel compiles (default: half the cores)
 set -euo pipefail
 cc=${1:?"usage: build-engine.sh 89|120 [SOURCE_DIR]"}
-src=$(cd "${2:-$(dirname "$0")/../engine}" && pwd)
+case $cc in 120) tree=engine-rtx50 ;; *) tree=engine ;; esac
+src=$(cd "${2:-$(dirname "$0")/../$tree}" && pwd)
 tools=${GRANITE_TOOLS:-$HOME/granite-build}
 site=$(echo "$tools"/venv/lib/python3*/site-packages)
 cuda=$site/nvidia/cu13

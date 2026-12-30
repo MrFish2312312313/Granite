@@ -8,6 +8,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent          # the install (or checkout) folder
 UI = APP / "ui"
 ENGINE = APP / "engine"
+ENGINE_RTX50 = APP / "engine-rtx50"
 WINDOWS = os.name == "nt"
 
 
@@ -28,8 +29,13 @@ def default_models_dir() -> Path:
 
 
 def engine_binary(cc: int) -> Path:
-    """The engine built for GPU compute capability `cc` (89 = RTX 40, 120 = RTX 50)."""
+    """The engine built for GPU compute capability `cc` (89 = RTX 40, 120 = RTX 50). Both sit beside the one cuBLAS copy."""
     return ENGINE / "bin" / (f"granite-engine-sm{cc}" + (".exe" if WINDOWS else ""))
+
+
+def engine_home(cc: int) -> Path:
+    """The server files that belong to that engine: the two come from different branches of Basalt."""
+    return ENGINE_RTX50 if cc >= 90 else ENGINE
 
 
 def python() -> str:

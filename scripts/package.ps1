@@ -14,7 +14,7 @@ if (-not $OutDir) { $OutDir = Join-Path $root "dist" }
 $version = [regex]::Match([IO.File]::ReadAllText("$root\granite\__init__.py"), '__version__ = "(.+?)"').Groups[1].Value
 $stage = "$Tools\stage"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-New-Item -ItemType Directory -Force "$stage\engine\bin", "$stage\engine\tools", $OutDir | Out-Null
+New-Item -ItemType Directory -Force "$stage\engine\bin", $OutDir | Out-Null
 
 function Copy-Tree($from, $to, [string[]]$skip = @()) {
     robocopy $from $to /E /NJH /NJS /NDL /NFL /NP /XD __pycache__ @skip | Out-Null
@@ -23,10 +23,14 @@ function Copy-Tree($from, $to, [string[]]$skip = @()) {
 Copy-Tree "$root\granite" "$stage\granite"
 Copy-Tree "$root\ui" "$stage\ui"
 Copy-Tree $Runtime "$stage\runtime"
-Copy-Tree "$root\engine\serve" "$stage\engine\serve" "$root\engine\serve\tests"
-Copy-Tree "$root\engine\data" "$stage\engine\data" "$root\engine\data\bench"
-Copy-Item "$root\engine\tools\*.py" "$stage\engine\tools"
-Copy-Item "$root\engine\LICENSE", "$root\engine\THIRD_PARTY_LICENSES", "$root\engine\requirements.txt" "$stage\engine"
+foreach ($e in "engine", "engine-rtx50") {
+    New-Item -ItemType Directory -Force "$stage\$e\tools" | Out-Null
+    Copy-Tree "$root\$e\serve" "$stage\$e\serve" "$root\$e\serve\tests"
+    Copy-Tree "$root\$e\data" "$stage\$e\data" "$root\$e\data\bench"
+    Copy-Item "$root\$e\tools\*.py" "$stage\$e\tools"
+    Copy-Item "$root\$e\LICENSE", "$root\$e\THIRD_PARTY_LICENSES", "$root\$e\requirements.txt" "$stage\$e"
+}
+# both engine programs sit in engine\bin, beside the one copy of cuBLAS they share
 Copy-Item "$root\LICENSE", "$root\NOTICE", "$root\assets\granite.ico" $stage
 foreach ($f in "granite-engine-sm89.exe", "granite-engine-sm120.exe", "cublas64_13.dll", "cublasLt64_13.dll") { Copy-Item "$Bin\$f" "$stage\engine\bin" }
 if (-not (Test-Path "$Bin\Granite.exe")) { throw "Granite.exe is missing: run scripts\build-launcher.ps1" }

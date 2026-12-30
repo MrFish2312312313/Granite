@@ -3,15 +3,18 @@ import http.client
 import json
 import os
 import struct
+import subprocess
+import sys
 import tempfile
 import threading
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
 
 os.environ["GRANITE_HOME"] = tempfile.mkdtemp(prefix="granite-test-")
 
-from granite import guard, hardware, models, planner, settings          # noqa: E402
+from granite import engine, guard, hardware, models, paths, planner, settings          # noqa: E402
 from granite.app import create, shutdown                                # noqa: E402
 from granite.hardware import Gpu, Memory                                # noqa: E402
 
@@ -92,6 +95,29 @@ class Planner(unittest.TestCase):
         cfg = planner.engine_config(other, planner.plan(other, TI, RAM), 1, "p")["engine"]
         self.assertFalse({"vram-elastic", "resident-experts", "mmap-experts", "expert-profile-save", "expert-cache"} & set(cfg))
         self.assertIn("vram-elastic", planner.engine_config(model(), planner.plan(model(), TI, RAM), 1)["engine"])
+
+
+class EngineTrees(unittest.TestCase):
+    def test_each_generation_starts_its_own_server_files_which_know_every_setting(self):
+        self.assertNotEqual(paths.engine_home(89), paths.engine_home(120))
+        opt = planner.Options(drafts=4)
+        sent = set()
+        for m in (model(), model(60), model(drafter=False)):
+            sent |= set(planner.engine_config(m, planner.plan(m, TI, RAM, opt), 1, "p")["engine"])
+        self.assertIn("mmap-experts", sent)
+        for cc in (89, 120):
+            home = paths.engine_home(cc)
+            self.assertTrue((home / "serve" / "server.py").is_file())
+            flags = tomllib.loads((home / "data" / "flags.toml").read_text(encoding="utf-8"))
+            known = {key: row for section in flags.values() if isinstance(section, dict) for key, row in section.items()}
+            for key in sent:
+                self.assertIn(key, known, cc)
+                only = known[key].get("flag", {}).get("models")
+                self.assertTrue(only is None or "qwen4exp" in only, (cc, key))
+            where = subprocess.run([sys.executable, "-c", engine.SERVER.replace("runpy.run_module('serve.server', run_name='__main__', alter_sys=True)",
+                                                                                "import serve; print(serve.__path__[0])"), str(home)],
+                                   capture_output=True, text=True, cwd=home).stdout.strip()
+            self.assertEqual(Path(where), home / "serve")
 
 
 class FakeEngine:
