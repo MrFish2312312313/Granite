@@ -7,6 +7,12 @@ Granite is free and MIT licensed. It is not an AI model. It is a desktop app and
 [Basalt](https://github.com/jesdga95/basalt) engine, which runs mixture-of-experts models with the busiest parts in
 graphics memory and the rest in ordinary RAM.
 
+
+## Generative AI Notice
+
+**This Project was created using generative Artificial Intelligence (Claude Opus 5.6). All code was generated without human input. Please run this program with caution.**
+
+
 ## What it does
 
 - **Fits a 35B model in under 12 GB.** The default limit is 11 GiB, everything included. You can change it in Settings.
@@ -82,7 +88,3 @@ On Windows run these as `runtime\python.exe -m granite ...` from the install fol
 [Basalt](https://github.com/jesdga95/basalt) by Jesús Gulfo and contributors. The RTX 40 engine is
 [Basalt-Ada](https://github.com/KurrynDev13/Basalt-Ada) by KurrynDev13 and contributors. Both are MIT.
 [NOTICE](NOTICE) and [engine/THIRD_PARTY_LICENSES](engine/THIRD_PARTY_LICENSES) list everything Granite builds on.
-
-## Generative AI Notice
-
-**This Project was created using generative Artificial Intelligence (Claude Opus 5.6). All code was generated without human input. Please run this program with caution.**
