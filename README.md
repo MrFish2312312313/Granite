@@ -85,4 +85,4 @@ On Windows run these as `runtime\python.exe -m granite ...` from the install fol
 
 ## Generative AI Notice
 
-**This Project was created using generative Artificial Intelligence (Claude Opus 5.6). All code was generated without human input. Please run this program with caution.
+**This Project was created using generative Artificial Intelligence (Claude Opus 5.6). All code was generated without human input. Please run this program with caution.**
