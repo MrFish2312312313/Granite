@@ -30,12 +30,15 @@ echo "$version" > "$app/VERSION"
 cp "$bin/granite-engine-sm89" "$stage/rtx40/granite/engine/bin/"
 cp "$bin/granite-engine-sm120" "$stage/rtx50/granite/engine/bin/"
 strip "$stage"/rtx?0/granite/engine/bin/*
+# the compiler writes source paths into the engines for error messages: blank the account name, keeping the length
+me=$(basename "$HOME")
+LC_ALL=C sed -i "s#/home/$me/#/home/${me//?/x}/#g" "$stage"/rtx?0/granite/engine/bin/*
 cp -L "$cublas"/libcublas.so.13 "$cublas"/libcublasLt.so.13 "$stage/cublas/granite/engine/bin/"
 glibc=$(objdump -T "$stage"/rtx?0/granite/engine/bin/* | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1 | cut -d_ -f2)
 
 pids=()
 for part in app cublas rtx40 rtx50; do
-  tar -C "$stage/$part" -czf "$out/parts/granite-$version-linux-$part.tar.gz" granite & pids+=($!)
+  tar --owner=0 --group=0 --numeric-owner -C "$stage/$part" -czf "$out/parts/granite-$version-linux-$part.tar.gz" granite & pids+=($!)
 done
 for p in "${pids[@]}"; do wait "$p"; done
 parts=

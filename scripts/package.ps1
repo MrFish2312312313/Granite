@@ -39,6 +39,14 @@ foreach ($e in "engine", "engine-rtx50") {
 # both engine programs sit in engine\bin, beside the one copy of cuBLAS they share
 Copy-Item "$root\LICENSE", "$root\NOTICE", "$root\assets\granite.ico" $stage
 foreach ($f in "granite-engine-sm89.exe", "granite-engine-sm120.exe", "cublas64_13.dll", "cublasLt64_13.dll") { Copy-Item "$Bin\$f" "$stage\engine\bin" }
+# the compiler writes source paths into the engines for error messages: blank the account name, keeping the length
+$latin = [Text.Encoding]::GetEncoding(28591)
+foreach ($f in Get-ChildItem "$stage\engine\bin\granite-engine-*.exe") {
+    $text = $latin.GetString([IO.File]::ReadAllBytes($f.FullName))
+    $clean = [regex]::Replace($text, "(?<=[\\/]Users[\\/])" + [regex]::Escape($env:USERNAME) + "(?=[\\/])", "x" * $env:USERNAME.Length)
+    if ($clean.Length -ne $text.Length) { throw "$($f.Name) changed length" }
+    [IO.File]::WriteAllBytes($f.FullName, $latin.GetBytes($clean))
+}
 if (-not (Test-Path "$Bin\Granite.exe")) { throw "Granite.exe is missing: run scripts\build-launcher.ps1" }
 Copy-Item "$Bin\Granite.exe" $stage
 "{0:n0} MB staged" -f ((Get-ChildItem -Recurse $stage | Measure-Object Length -Sum).Sum / 1MB)
